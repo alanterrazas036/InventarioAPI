@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Inventario de Productos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>📦 Inventario de Productos</h1>
+    <button class="btn btn-outline-danger" onclick="cerrarSesion()">Cerrar Sesión</button>
+</div>
+
+    <!-- Formulario -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title" id="formTitle">Agregar Producto</h5>
+            <div class="row g-2">
+                <input type="hidden" id="productoId">
+                <div class="col-md-4">
+                    <input type="text" id="nombre" class="form-control" placeholder="Nombre">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" id="categoria" class="form-control" placeholder="Categoría">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" id="precio" class="form-control" placeholder="Precio">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" id="stock" class="form-control" placeholder="Stock">
+                </div>
+                <div class="col-md-6">
+                    <input type="text" id="descripcion" class="form-control" placeholder="Descripción">
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-primary w-100" onclick="guardarProducto()">Guardar</button>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-secondary w-100" onclick="limpiarForm()">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="card">
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Categoría</th>
+                        <th>Precio</th>
+                        <th>Stock</th>
+                        <th>Descripción</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaProductos"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+const API = 'http://localhost:5099/api/Productos';
+
+async function cargarProductos() {
+    const res = await fetch(API);
+    const productos = await res.json();
+    const tbody = document.getElementById('tablaProductos');
+    tbody.innerHTML = '';
+    productos.forEach(p => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${p.id}</td>
+                <td>${p.nombre}</td>
+                <td>${p.categoria}</td>
+                <td>$${p.precio}</td>
+                <td>${p.stock}</td>
+                <td>${p.descripcion}</td>
+                <td>
+                    <button class="btn btn-sm btn-warning me-1" onclick="editarProducto(${p.id})">Editar</button>
+                    <button class="btn btn-sm btn-danger" onclick="eliminarProducto(${p.id})">Eliminar</button>
+                </td>
+            </tr>`;
+    });
+}
+
+async function guardarProducto() {
+    const id = document.getElementById('productoId').value;
+    const producto = {
+        nombre: document.getElementById('nombre').value,
+        categoria: document.getElementById('categoria').value,
+        precio: parseFloat(document.getElementById('precio').value),
+        stock: parseInt(document.getElementById('stock').value),
+        descripcion: document.getElementById('descripcion').value
+    };
+
+    if (id) {
+        producto.id = parseInt(id);
+        await fetch(`${API}/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(producto) });
+    } else {
+        await fetch(API, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(producto) });
+    }
+    limpiarForm();
+    cargarProductos();
+}
+
+async function editarProducto(id) {
+    const res = await fetch(`${API}/${id}`);
+    const p = await res.json();
+    document.getElementById('productoId').value = p.id;
+    document.getElementById('nombre').value = p.nombre;
+    document.getElementById('categoria').value = p.categoria;
+    document.getElementById('precio').value = p.precio;
+    document.getElementById('stock').value = p.stock;
+    document.getElementById('descripcion').value = p.descripcion;
+    document.getElementById('formTitle').textContent = 'Editar Producto';
+}
+
+async function eliminarProducto(id) {
+    if (confirm('¿Eliminar este producto?')) {
+        await fetch(`${API}/${id}`, { method: 'DELETE' });
+        cargarProductos();
+    }
+}
+
+function limpiarForm() {
+    document.getElementById('productoId').value = '';
+    document.getElementById('nombre').value = '';
+    document.getElementById('categoria').value = '';
+    document.getElementById('precio').value = '';
+    document.getElementById('stock').value = '';
+    document.getElementById('descripcion').value = '';
+    document.getElementById('formTitle').textContent = 'Agregar Producto';
+}
+// Verificar sesión
+const token = localStorage.getItem('token');
+if (!token) {
+    window.location.href = '/login.html';
+}
+function cerrarSesion() {
+    localStorage.removeItem('token');
+    window.location.href = '/login.html';
+}
+cargarProductos();
+</script>
+</body>
+</html>

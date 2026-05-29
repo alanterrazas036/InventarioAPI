@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Inventario</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); height: 100vh; display: flex; align-items: center; }
+        .card { border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-4">
+            <div class="card p-4">
+                <h3 class="text-center mb-4">📦 Inventario</h3>
+                <h5 class="text-center text-muted mb-4">Iniciar Sesión</h5>
+                <div id="error" class="alert alert-danger d-none"></div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="email" class="form-control" placeholder="tu@email.com">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Contraseña</label>
+                    <input type="password" id="password" class="form-control" placeholder="••••••">
+                </div>
+                <button class="btn btn-primary w-100" onclick="login()">Entrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function login() {
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const error = document.getElementById('error');
+
+    try {
+        const res = await fetch('http://localhost:5099/api/Auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+
+        if (!res.ok) {
+            error.textContent = 'Email o contraseña incorrectos';
+            error.classList.remove('d-none');
+            return;
+        }
+
+        const data = await res.json();
+        localStorage.setItem('token', data.token);
+        window.location.href = '/index.html';
+    } catch {
+        error.textContent = 'Error al conectar con el servidor';
+        error.classList.remove('d-none');
+    }
+}
+</script>
+</body>
+</html>
